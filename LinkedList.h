@@ -1,96 +1,101 @@
-//
-// Created by Christopher Vaughn on 10/24/25.
-//
-
 #ifndef CIRCULARTEMPLATEDLIST_LINKEDLIST_H
 #define CIRCULARTEMPLATEDLIST_LINKEDLIST_H
 
-#include "Media.h"
 #include <iostream>
 
+// Templated node that stores a pointer of type T and the link to the next node.
+template <typename T>
 struct Node {
-    // Data is now hard-coded to the BASE CLASS pointer: Media*
-    Media* data;
-    Node* next;
+    T data;
+    Node<T>* next;
 
-    // Constructor initializes data and pointer
-    Node(Media* media) : data(media), next(nullptr) {}
+    Node(T item) : data(item), next(nullptr) {}
 };
 
-// === 5. Hard-coded LinkedList Class (Singly, Non-Circular) ===
-// This list is only capable of managing Media* objects (Song*, Podcast*, etc.) and is forward-only.
+// Templated circular linked list that stores items of type T.
+// Used to manage a playlist of Media* objects.
+template <typename T>
 class LinkedList {
 private:
-    Node* head;
+    Node<T>* head;
+    Node<T>* tail;
+    Node<T>* current;  // Used for playCurrent() and playNext()
 
 public:
-    // Constructor: Initializes an empty list
-    LinkedList() : head(nullptr) {}
+    // Constructor; Initializes an empty list
+    LinkedList() : head(nullptr), tail(nullptr), current(nullptr) {}
 
-    // Destructor: Cleans up all nodes and the Media objects they point to.
+    // Destructor: Walk the circular list once and delete all nodes and stored data
     ~LinkedList() {
-        Node* current = head;
-        Node* next_node = nullptr;
+        if (!head) return;
 
-        // Traverse the list until the end (nullptr) is reached
-        while (current != nullptr) {
-            next_node = current->next;
+        Node<T>* temp = head;
 
-            // Delete the Media object stored in the node's data pointer (polymorphic deletion)
-            delete current->data;
+        // Traverses list once around
+        do {
+            Node<T>* nextNode = temp->next;
+            delete temp->data;   // delete stored media (Song*, Podcast*)
+            delete temp;         // delete the node
+            temp = nextNode;
+        } while (temp != head);
 
-            // Delete the node itself
-            delete current;
-
-            current = next_node;
-        }
-        head = nullptr; // Ensure head is reset
-        std::cout << "\n[Playlist cleanup complete. All memory deallocated.]" << std::endl;
+        head = tail = current = nullptr;
+        std::cout << "[All playlist items deleted]\n";
     }
 
-    // Insertion: Adds a new Media pointer to the end of the list.
-    void insert(Media* newMedia) {
-        Node* newNode = new Node(newMedia);
+    // Inserts a new item at the end of the list and maintains circular structure
+    void insert(T item) {
+        Node<T>* newNode = new Node<T>(item);
 
-        if (head == nullptr) {
-            // Case 1: List is empty. New node becomes the head.
-            head = newNode;
-        } else {
-            // Case 2: Traverse to the end and link the new node.
-            Node* current = head;
-            while (current->next != nullptr) {
-                current = current->next;
-            }
-            current->next = newNode;
-        }
-    }
-
-    // Traversal: Displays all media items in the list.
-    void displayList() const {
-        if (head == nullptr) {
-            std::cout << "\n[Playlist is empty.]" << std::endl;
+        // Case 1: List is empty
+        if (!head) {
+            head = tail = newNode;
+            newNode->next = newNode;  // Points back to itself
+            current = head;
             return;
         }
 
-        std::cout << "\n--- Current Playlist ---" << std::endl;
-        Node* current = head;
-        int index = 1;
-        while (current != nullptr) {
-            // Polymorphism in action: calls the specific toString() method for Song or Podcast
-            std::cout << index++ << ". " << current->data->toString() << std::endl;
-            current = current->next;
-        }
-        std::cout << "------------------------" << std::endl;
+        // Case 2: List not empty, adds node after tail
+        tail->next = newNode;
+        newNode->next = head;
+        tail = newNode;
     }
 
-    // Simple play method for demonstration (students will expand this later)
-    void playCurrent() const {
-        if (head != nullptr) {
-            head->data->play(); // Calls the virtual play() method
-        } else {
-            std::cout << "[Playlist is empty. Nothing to play.]" << std::endl;
+    // Displays all items in the list once around the circle
+    void displayList() const {
+        if (!head) {
+            std::cout << "[Playlist is empty]\n";
+            return;
         }
+
+        std::cout << "--- Playlist ---\n";
+
+        Node<T>* temp = head;
+        int index = 1;
+
+        do {
+            std::cout << index++ << ". " << temp->data->toString() << "\n";
+            temp = temp->next;
+        } while (temp != head);
+
+        std::cout << "----------------\n";
+    }
+
+    // Plays the current item in the list
+    void playCurrent() const {
+        if (!current) {
+            std::cout << "[Playlist is empty]\n";
+            return;
+        }
+        current->data->play();
+    }
+
+    // Moves to the next item and plays
+    void playNext() {
+        if (!current) return;
+        current = current->next;
+        current->data->play();
     }
 };
 
-#endif //CIRCULARTEMPLATEDLIST_LINKEDLIST_H
+#endif

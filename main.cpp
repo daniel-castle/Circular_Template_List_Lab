@@ -9,8 +9,6 @@
 std::string getLineInput(const std::string& prompt) {
     std::string input;
     std::cout << prompt;
-    // Clear any preceding newline characters from the buffer
-    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     std::getline(std::cin, input);
     return input;
 }
@@ -29,7 +27,7 @@ int getIntInput(const std::string& prompt) {
 
 // === 6. Main Program Loop ===
 int main() {
-    LinkedList myPlaylist;
+    LinkedList<Media*> myPlaylist;
     int choice = 0;
 
     std::cout << "Welcome to the Playlist Manager Starter Program (Polymorphic Edition)!" << std::endl;
@@ -52,6 +50,9 @@ int main() {
             std::cout << "Invalid input. Exiting." << std::endl;
             choice = 5;
         }
+
+        // flushes leftover '\n' from user input in menu choice
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
 
         switch (choice) {
             case 1: { // Add Song
